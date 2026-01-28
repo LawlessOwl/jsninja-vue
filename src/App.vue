@@ -1,47 +1,54 @@
 <script setup lang="ts">
-import HelloWorld from './components/HelloWorld.vue'
-import TheWelcome from './components/TheWelcome.vue'
+import { ref, computed } from 'vue'
+import TimeTable from './components/TimeTable.vue'
+
+const mode = ref('lte')
+const limit = ref(15)
+const value = ref(20)
+
+const limitField = computed(() => (mode.value === 'lte' ? 'min' : 'max'))
+
+const data = ref([
+  { from: 'Kharkiv', to: 'Kyiv', price: 17500 },
+  { from: 'Kyiv', to: 'Zhytomir', price: 27500 },
+  { from: 'Kharkiv', to: 'Zhytomir', price: 7500 },
+  { from: 'Kharkiv', to: 'Dnypro', price: 500 },
+]) 
+
+const columns = {
+  from: {
+    title: 'Откуда',
+  },
+  to: {
+    title: 'Куда',
+  },
+  price: {
+    title: 'Цена',
+  },
+} as const
 </script>
 
 <template>
-  <header>
-    <img alt="Vue logo" class="logo" src="./assets/logo.svg" width="125" height="125" />
-
-    <div class="wrapper">
-      <HelloWorld msg="You did it!" />
-    </div>
-  </header>
-
-  <main>
-    <TheWelcome />
-  </main>
+  {{ mode }} {{ limit }}
+  <select v-model="mode">
+    <option value="lte">меньше или равно чем</option>
+    <option value="gte">больше или равно чем</option>
+  </select>
+  <input type="number" value="15" v-model="limit" />
+  <hr />
+  Целевое значение:
+  <input type="number" v-model="value" :[limitField]="limit" />
+  <hr />
+  <time-table :data="data" :columns="columns">
+    <template #td(price)="{ value }">
+      {{ Math.floor(value / 100) }}.<span class="cents">{{ value % 100 }}</span>
+    </template>
+  </time-table>
+  <hr />
 </template>
-
 <style scoped>
-header {
-  line-height: 1.5;
-}
-
-.logo {
-  display: block;
-  margin: 0 auto 2rem;
-}
-
-@media (min-width: 1024px) {
-  header {
-    display: flex;
-    place-items: center;
-    padding-right: calc(var(--section-gap) / 2);
-  }
-
-  .logo {
-    margin: 0 2rem 0 0;
-  }
-
-  header .wrapper {
-    display: flex;
-    place-items: flex-start;
-    flex-wrap: wrap;
-  }
+.cents {
+  font-size: 50%;
+  color: gray;
 }
 </style>
