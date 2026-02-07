@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { resolve } from 'path'
 import { ref, useTemplateRef } from 'vue'
+import VideoPlayer from './components/VideoPlayer.vue'
 
 const fileUrl = ref<string | null>(null)
 const isVideoLoaded = ref(false)
 const isPreviewLoaded = ref(false)
-const videoPlayer = useTemplateRef<HTMLVideoElement>("player")
+const videoPlayer = useTemplateRef<typeof VideoPlayer>("player")
 const previewCanvas = useTemplateRef<HTMLCanvasElement>("preview")
 
 const cleanup = () => {
@@ -29,11 +30,8 @@ const selectVideoFile = (event: Event) => {
 }
 
 const makePreview = () => {
-  const ctx = previewCanvas.value.getContext('2d')
   const videoPlayerEl = videoPlayer.value
-  previewCanvas.value.width = videoPlayerEl.videoWidth
-  previewCanvas.value.height = videoPlayerEl.videoHeight
-  ctx.drawImage(videoPlayerEl, 0, 0, videoPlayerEl.videoWidth, videoPlayerEl.videoHeight)
+  videoPlayerEl.makePreview(previewCanvas.value)
   isPreviewLoaded.value = true
 }
 
@@ -70,7 +68,7 @@ const downloadPreview = async () => {
       <section class="panel" aria-labelledby="playerLabel">
         <header><h2>Проигрыватель</h2></header>
         <div class="body">
-          <video ref="player" controls playsinline :src="fileUrl" @canplay="isVideoLoaded = true"></video>
+          <video-player ref="player" :src="fileUrl" @canplay="isVideoLoaded = true"/>
         </div>
       </section>
 
