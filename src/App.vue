@@ -1,14 +1,68 @@
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import { resolve } from 'path'
+import { ref, useTemplateRef } from 'vue'
+
+const fileUrl = ref<string | null>(null)
+const isVideoLoaded = ref(false)
+const isPreviewLoaded = ref(false)
+const videoPlayer = useTemplateRef<HTMLVideoElement>("player")
+const previewCanvas = useTemplateRef<HTMLCanvasElement>("preview")
+
+const cleanup = () => {
+  isPreviewLoaded.value = false
+  previewCanvas.value.getContext("2d").clearRect(0, 0, previewCanvas.value.width, previewCanvas.value.height)
+  if (fileUrl.value) {
+    URL.revokeObjectURL(fileUrl.value)
+    fileUrl.value = null
+  }
+}
+
+window.addEventListener("beforeunload", cleanup)
+
+const selectVideoFile = (event: Event) => {
+  isVideoLoaded.value = false
+  cleanup()
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  fileUrl.value = URL.createObjectURL(file)
+}
+
+const makePreview = () => {
+  const ctx = previewCanvas.value.getContext('2d')
+  const videoPlayerEl = videoPlayer.value
+  previewCanvas.value.width = videoPlayerEl.videoWidth
+  previewCanvas.value.height = videoPlayerEl.videoHeight
+  ctx.drawImage(videoPlayerEl, 0, 0, videoPlayerEl.videoWidth, videoPlayerEl.videoHeight)
+  isPreviewLoaded.value = true
+}
+
+const downloadPreview = async () => {
+  const blob = await new Promise<Blob | null>((resolve) => {
+    previewCanvas.value.toBlob(resolve, "image/png")
+  })
+  if (!blob) {
+    alert('Something is wrong')
+    return
+  }
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement("a")
+  link.href = url
+  link.download = "preview.png"
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+</script>
 <template>
   <div class="wrap" role="application">
     <header>
       <h1>Генератор превью</h1>
       <div class="controls">
-        <label class="file" title="Выберите видео файл">
+        <label class="file" title="Выберите видео файл" @change="selectVideoFile">
           <input type="file" accept="video/*" />
         </label>
-        <button class="btn secondary" disabled>Предпросмотр</button>
-        <button class="btn" disabled>Скачать превью</button>
+        <button class="btn secondary" :disabled="!isVideoLoaded" @click="makePreview">Предпросмотр</button>
+        <button class="btn" :disabled="!isPreviewLoaded" @click="downloadPreview">Скачать превью</button>
       </div>
     </header>
 
@@ -16,7 +70,7 @@
       <section class="panel" aria-labelledby="playerLabel">
         <header><h2>Проигрыватель</h2></header>
         <div class="body">
-          <video controls playsinline></video>
+          <video ref="player" controls playsinline :src="fileUrl" @canplay="isVideoLoaded = true"></video>
         </div>
       </section>
 
